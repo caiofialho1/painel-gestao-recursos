@@ -293,16 +293,21 @@
     $('mCaption').textContent = ($('mBy').value ? 'Agrupado · clique no grupo para recolher' : 'Foto, item, TAG e quantidade') + (AppSource.mode === 'graph' ? '' : ' · fotos: use "Pasta de fotos"');
     rows(); pexTable(); kpis();
     if (visible) drawMap(crPoints(current));
+    window.KW_EQUIP?.render();
   };
   function setView(view) {
     visible = view === 'map';
-    $('viewMap').hidden = !visible; $('main').classList.toggle('view-map', visible);
+    const equip = view === 'equip', outra = visible || equip;
+    $('viewMap').hidden = !visible; $('viewEquip').hidden = !equip; $('main').classList.toggle('view-map', outra);
     document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === view)));
-    $('pageTitle').textContent = visible ? 'Mapa e inventário de recursos' : 'Inventário';
-    $('summary').hidden = visible; document.querySelector('.report-layout').hidden = visible;
-    try { location.hash = visible ? 'mapa' : ''; } catch (e) {}
+    $('pageTitle').textContent = equip ? 'Mapa de equipamentos' : visible ? 'Mapa e inventário de recursos' : 'Inventário';
+    $('summary').hidden = outra; document.querySelector('.report-layout').hidden = outra;
+    try { location.hash = visible ? 'mapa' : equip ? 'equipamentos' : ''; } catch (e) {}
     if (visible) renderMapa();
+    if (window.KW_EQUIP) KW_EQUIP.show(equip);
   }
+  // Auxiliares para a aba "Mapa de equipamentos" (mapa_equipamentos.js).
+  window.KW_MAPA = { canon, qty, UF, porNome, abrirItem(ev) { nav.list = [String(ev.order)]; nav.pos = 0; showItem(ev); } };
   document.querySelector('.tabs').onclick = e => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); };
   ['mSearch', 'mGroup', 'mCoord', 'mCr', 'mBy', 'pexBy'].forEach(id => $(id).oninput = () => { shown = 0; renderMapa(); });
   $('mClear').onclick = () => { $('mSearch').value = ''; $('mGroup').value = ''; $('mCoord').value = ''; $('mCr').value = ''; $('mBy').value = ''; shown = 0; renderMapa(); };
@@ -383,5 +388,5 @@
   $('photoClose').onclick = () => $('photoDialog').close();
   $('pexClose').onclick = () => $('pexDialog').close();
   $('pexRows').onclick = e => { const r = e.target.closest('[data-pk]'); if (r && window.KW_PEX) pexItems(r.dataset.pk); };
-  if (location.hash === '#mapa') setView('map');
+  if (location.hash === '#mapa') setView('map'); else if (location.hash === '#equipamentos') setView('equip');
 })();
