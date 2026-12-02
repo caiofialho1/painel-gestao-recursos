@@ -303,7 +303,7 @@
     const hist = view === 'hist', outra = visible || hist;
     $('viewMap').hidden = !visible; $('viewHist').hidden = !hist; $('main').classList.toggle('view-map', outra);
     document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === view)));
-    $('pageTitle').textContent = hist ? 'Posse de recursos' : visible ? 'Mapa e inventário de recursos' : 'Inventário';
+    $('pageTitle').textContent = hist ? 'Inventário de Recursos (Equipamentos)' : visible ? 'Mapa e inventário de recursos' : 'Inventário';
     $('summary').hidden = outra; document.querySelector('.inv-shell').hidden = outra;
     try { location.hash = visible ? 'mapa' : hist ? 'histograma' : ''; } catch (e) {}
     if (visible) renderMapa();
