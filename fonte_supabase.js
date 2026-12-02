@@ -58,7 +58,7 @@ window.SupabaseSource = (() => {
       st.error = ''; st.lastRead = new Date(); renderSync();
     } catch (e) {
       st.error = e.message; renderSync();
-      $('connection').textContent = 'Falha ao ler o Supabase: ' + e.message;
+      $('connection').textContent = 'Não foi possível ler os dados online. Tente atualizar em instantes.'; $('connection').title = String(e.message || e);
     } finally { busy = false; if (again) { again = false; load(); } }
   }
   // PEX e fotos dos coordenadores: lidos do banco (atrás do login) quando não há arquivos locais.

@@ -250,7 +250,7 @@ const AppSource = (() => {
     const data = normalize({ tables, date1904: false });
     BASE = data.obras; events = data.records; managers = data.names; sourceConnected = true;
     lastSuccess = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
-    $('connection').textContent = `Conectado: ${origin} · Atualizado em ${lastSuccess} · ${events.length} cadastros · alterações chegam automaticamente.`;
+    $('connection').textContent = `Atualizado em ${lastSuccess} · ${events.length.toLocaleString('pt-BR')} cadastros · em tempo real`; $('connection').title = `Conectado: ${origin}. Alterações chegam automaticamente.`;
     render(); if (window.renderMapa) renderMapa(); if ($('dialog').open) open(selected);
   }
   async function refresh(interactive) {
@@ -268,14 +268,15 @@ const AppSource = (() => {
       BASE = data.obras; events = data.records; managers = data.names; sourceConnected = true;
       lastSuccess = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
       const missing = events.filter(e => !e.date).length;
-      $('connection').textContent = `Conectado${mode === 'graph' ? ' direto ao SharePoint' : ''}: ${file.name} · Verificado em ${lastSuccess} · Arquivo modificado em ${new Date(file.lastModified).toLocaleString('pt-BR')} · ${events.length} cadastros · Leitura a cada 30 s.${missing ? ' ' + missing + ' cadastro(s) sem data válida: incluídos no total, fora da linha do tempo.' : ''}`;
+      $('connection').textContent = `Atualizado em ${lastSuccess} · ${events.length.toLocaleString('pt-BR')} cadastros${missing ? ` · ${missing} sem data válida (contam no total, ficam fora da linha do tempo)` : ''}`;
+      $('connection').title = `Conectado${mode === 'graph' ? ' direto ao SharePoint' : ''}: ${file.name}. Arquivo modificado em ${new Date(file.lastModified).toLocaleString('pt-BR')}. Leitura automática a cada 30 segundos.`;
       $('reauthorize').hidden = true;
       $('connect').textContent = 'Trocar base';
       $('connection').textContent += storageWarning;
       render(); if (window.renderMapa) renderMapa(); if ($('dialog').open) open(selected);
       return true;
     } catch (e) {
-      $('connection').textContent = `Falha ao atualizar: ${e.message}. ${lastSuccess ? 'Exibindo a última leitura de ' + lastSuccess + '.' : 'Nenhuma leitura válida disponível.'} ${mode === 'graph' ? 'Verifique o login Microsoft e o acesso ao SharePoint.' : 'Verifique o OneDrive ou reconecte a base.'}`;
+      $('connection').textContent = `Não foi possível atualizar a base. ${lastSuccess ? 'Mostrando a leitura de ' + lastSuccess + '.' : 'Ainda não há leitura válida.'} ${mode === 'graph' ? 'Entre de novo na conta Microsoft e confira o acesso ao SharePoint.' : 'Confira se o OneDrive está sincronizando ou conecte a base de novo.'}`; $('connection').title = String(e.message || e);
     } finally { busy = false; $('refresh').disabled = false; }
   }
   $('connect').onclick = async () => {
@@ -289,7 +290,7 @@ const AppSource = (() => {
         try { await savedHandle('put', handle); storageWarning = ''; }
         catch (e) { storageWarning = ' Conectado nesta sessão, mas não foi possível lembrar o arquivo. O navegador pode exigir nova seleção ao reabrir.'; $('connection').textContent += storageWarning; }
       }
-    } catch (e) { if (e.name !== 'AbortError') $('connection').textContent = 'Não foi possível conectar: ' + e.message; }
+    } catch (e) { if (e.name !== 'AbortError') { $('connection').textContent = 'Não foi possível conectar à base. Confira sua conexão e tente de novo.'; $('connection').title = String(e.message || e); } }
   };
   $('connectGraph').onclick = async () => {
     mode = 'graph';

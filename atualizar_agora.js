@@ -38,12 +38,12 @@
     if (btn.disabled) return;
     const e = await estado();
     if (!e.ligado && BASE) {
-      show(e.bloqueado ? 'Sem resposta do servidor local. Permita o acesso à rede local para este site (ícone ao lado do endereço) ou abra http://localhost:5501/painel/painel_atualizacoes.html. Planilha e fotos NÃO foram enviadas'
-                       : 'Servidor local desligado: planilha e fotos NÃO foram enviadas (abra http://localhost:5501/painel/painel_atualizacoes.html ou iniciar_painel.cmd)', 'warn');
+      show(e.bloqueado ? 'Planilha e fotos não foram enviadas: o servidor local não respondeu. Permita o acesso à rede local para este site (ícone ao lado do endereço) ou abra http://localhost:5501/painel/painel_atualizacoes.html.'
+                       : 'Planilha e fotos não foram enviadas: o servidor local está desligado. Abra o iniciar_painel.cmd ou http://localhost:5501/painel/painel_atualizacoes.html.', 'warn');
       return original && original.call(btn);
     }
     if (!e.ligado || !e.disponivel) {
-      show(!e.ligado ? 'Servidor local desligado: planilha e fotos NÃO foram enviadas (abra iniciar_painel.cmd)' : 'Servidor sem a chave: rode guardar_chave.cmd. Planilha e fotos NÃO foram enviadas', 'warn');
+      show(!e.ligado ? 'Planilha e fotos não foram enviadas: o servidor local está desligado. Abra o iniciar_painel.cmd.' : 'Planilha e fotos não foram enviadas: o servidor local não tem a chave de acesso. Rode o guardar_chave.cmd.', 'warn');
       return original && original.call(btn);
     }
     btn.disabled = true; btn.textContent = 'Atualizando…'; show('Atualizando…', 'warn');
@@ -59,7 +59,7 @@
       show(u.ok ? `Atualizado (${u.segundos}s): ${u.partes.map(p => p.nome).join(' · ')}` : 'Falha em: ' + falhas.map(p => p.nome).join(', ') + ' (passe o mouse para detalhes)',
            u.ok ? 'ok' : 'err', u.partes.map(p => `[${p.ok ? 'ok' : 'FALHA'}] ${p.nome}\n${p.saida}`).join('\n\n'));
       if (window.SupabaseSource?.enabled()) window.SupabaseSource.load();
-    } catch (err) { barra(null); show('Não foi possível atualizar: ' + err.message, 'err'); }
+    } catch (err) { barra(null); show('Não foi possível atualizar. Tente de novo em instantes. Detalhe: ' + err.message, 'err'); }
     finally { btn.disabled = false; btn.textContent = label; }
   };
 })();

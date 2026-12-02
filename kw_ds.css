@@ -47,6 +47,7 @@ tr.grp td,.grp{background:var(--primary-subtle);color:var(--green-900);font:var(
 .items-table td.qv,.qv{color:var(--kw-app);font-weight:700}
 .t-ok{color:var(--success)}.t-mid{color:var(--accent-text)}.t-low{color:var(--danger)}.t-na{color:var(--ink-muted)}
 .f-ok{background:var(--success)}.f-mid{background:var(--amber-500)}.f-low{background:var(--danger)}.f-na{background:var(--neutral-300)}
+.t-over{color:var(--info)}.f-over{background:var(--info)}.cov.t-over b{background:var(--info)}.gauge.t-over{color:var(--info)}
 .gauge.t-ok{color:var(--success)}.gauge.t-mid{color:var(--amber-500)}.gauge.t-low{color:var(--danger)}.gauge span{color:var(--ink);background:var(--surface)}.gauge{background:conic-gradient(currentColor var(--deg),var(--neutral-100) 0)}
 .bar-track{background:var(--neutral-100);border-radius:var(--radius-sm)}.bar-fill{border-radius:var(--radius-sm)}.bar-sub,.bar-label{color:var(--ink)}.bar-sub{color:var(--ink-muted)}
 .bar-row{border-color:var(--neutral-100)}

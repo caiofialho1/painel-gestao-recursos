@@ -23,6 +23,8 @@
       const t = sem([e.modelo, String(e.note || '').replace(e.equipamento || '', '')].join(' '));
       for (const [rx, tp, g] of RX) if (rx.test(t)) { tipo = tp; grupo = g; break; }
     }
+    // Material de andaime fica em grupo próprio; escadas portáteis vão para "Escadas e acesso". O cadastro no app não é alterado.
+    if (grupo === 'Andaimes e acesso' || grupo === 'Material de andaime') grupo = tipo === 'Escada' ? 'Escadas e acesso' : 'Material de andaime';
     return (e._c = { tipo, grupo });
   }
   // Foto do coordenador (perfil Microsoft 365, salva em fotos_coord/); sem foto, iniciais.
@@ -109,7 +111,7 @@
       y = Math.max(y, Math.min(o.pt.y - H / 2, sz.y - H - 6)); const lx = sz.x - W - 6;
       const p = o.p, tot = pex.get(p.cr) || 0, pc = tot ? p.qty / tot * 100 : null, t = tone(pc);
       L.polyline([[p.lat, p.lon], map.containerPointToLatLng(L.point(lx, y + H / 2))], { color: '#201e1e', weight: 1, opacity: .75, interactive: false }).addTo(callLayer);
-      const html = `<div class="co co-${t}" title="${escape(p.obra || p.cr)}"><b>${escape(p.cr)}</b><span><strong>${number.format(p.qty)}</strong> un · <strong>${pc === null ? 'sem PStock' : pct2.format(pc) + '%'}</strong>${pc === null ? '' : ' do PStock'}</span></div>`;
+      const html = `<div class="co co-${t}" title="${escape(p.obra || p.cr)}"><b>${escape(p.cr)}</b><span><strong>${number.format(p.qty)}</strong> un · <strong>${pc === null ? 'sem PStock' : pct2.format(pc) + '%' + (pc > 100 ? ' ▲' : '')}</strong>${pc === null ? '' : pc > 100 ? ' acima do PStock' : ' do PStock'}</span></div>`;
       const mk = L.marker(map.containerPointToLatLng(L.point(lx, y)), { icon: L.divIcon({ className: 'co-wrap', html, iconSize: [W, H], iconAnchor: [0, 0] }), keyboard: false }).addTo(callLayer);
       mk.on('click', () => { $('mCr').value = p.cr; shown = 0; renderMapa(); });
       y += H + GAP;
@@ -146,7 +148,7 @@
     } else html = slice.map(e => itemRow(e, sel)).join('');
     $('mRows').innerHTML = html || `<tr><td colspan="8" class="muted" style="padding:14px">${sourceConnected ? 'Nenhum item encontrado.' : 'Conecte a base do app para exibir os itens.'}</td></tr>`;
     $('mMore').hidden = shown >= current.length;
-    $('mMore').textContent = `Mostrar mais (${current.length - shown} restantes)`;
+    $('mMore').textContent = `Mostrar mais ${Math.min(PAGE, current.length - shown)} itens (restam ${current.length - shown})`;
     loadThumbs();
   }
   function scope(withGroup) {
@@ -155,10 +157,11 @@
     return { obras, crs: new Set(obras.map(b => b.cr)), g: withGroup ? $('mGroup').value : '' };
   }
   const pctOf = (app, pex) => pex ? app / pex * 100 : (app ? 100 : null);
-  const tone = p => p === null ? 'na' : p >= 85 ? 'ok' : p >= 50 ? 'mid' : 'low';
-  const pctTxt = p => p === null ? '—' : pct2.format(p) + '%';
+  // Cobertura = cadastrado ÷ PStock. Acima de 100% não é "melhor": é divergência (item cadastrado a mais, duplicado ou fora do PStock) e ganha cor, seta e texto próprios.
+  const tone = p => p === null ? 'na' : p > 100 ? 'over' : p >= 85 ? 'ok' : p >= 50 ? 'mid' : 'low';
+  const pctTxt = p => p === null ? '—' : pct2.format(p) + '%' + (p > 100 ? ' ▲' : '');
   function bars(list, el, avatars) {
-    el.innerHTML = list.map(r => `<div class="bar-row" title="${escape(r.label)}: PStock ${number.format(r.pex)} · inventário ${number.format(r.app)}"><div class="bar-label"><span>${avatars ? avatar(r.label) : ''}${escape(r.label)}</span><strong class="t-${tone(r.pct)}">${pctTxt(r.pct)}</strong></div><div class="bar-track"><div class="bar-fill f-${tone(r.pct)}" style="width:${Math.min(100, r.pct || 0)}%"></div></div><div class="bar-sub"><b class="v-pex">${number.format(r.pex)}</b> PStock · <b class="v-app">${number.format(r.app)}</b> inventário</div></div>`).join('') || '<p class="muted">Sem dados.</p>';
+    el.innerHTML = list.map(r => `<div class="bar-row" title="${escape(r.label)}: PStock ${number.format(r.pex)} · inventário ${number.format(r.app)}"><div class="bar-label"><span>${avatars ? avatar(r.label) : ''}${escape(r.label)}</span><strong class="t-${tone(r.pct)}" ${r.pct > 100 ? 'title="Cadastrado acima do PStock: confira cadastros duplicados ou itens fora do PStock"' : ''}>${pctTxt(r.pct)}</strong></div><div class="bar-track"><div class="bar-fill f-${tone(r.pct)}" style="width:${Math.min(100, r.pct || 0)}%"></div></div><div class="bar-sub"><b class="v-pex">${number.format(r.pex)}</b> PStock · <b class="v-app">${number.format(r.app)}</b> cadastrado${r.pct > 100 ? ' · <span class="t-over">acima do PStock</span>' : ''}</div></div>`).join('') || '<p class="muted">Nenhum dado para estes filtros. Limpe os filtros para ver tudo.</p>';
   }
   function kpis() {
     const sc = scope(true), pex = window.KW_PEX?.itens || [];
@@ -170,11 +173,11 @@
     const fin = l => l.map(r => ({ ...r, pct: pctOf(r.app, r.pex) }));
     const tot = crs.reduce((s, r) => ({ pex: s.pex + r.pex, app: s.app + r.app, n: s.n + r.n }), { pex: 0, app: 0, n: 0 });
     const pct = pctOf(tot.app, tot.pex), withApp = crs.filter(r => r.n).length, dif = tot.app - tot.pex;
-    $('kpiCards').innerHTML = `<div class="kpi kpi-gauge"><div class="gauge t-${tone(pct)}" style="--deg:${Math.min(100, pct || 0) * 3.6}deg"><span>${pctTxt(pct)}</span></div><div><small>Aderência geral</small><b class="t-${tone(pct)}">${pctTxt(pct)}</b><em>inventário ÷ PStock</em></div></div>
-      <div class="kpi"><small>Itens PStock</small><b class="v-pex">${number.format(tot.pex)}</b><em>unidades em posse</em></div>
-      <div class="kpi"><small>Itens cadastrados (inventário)</small><b class="v-app">${number.format(tot.app)}</b><em>${number.format(tot.n)} cadastros no app</em></div>
-      <div class="kpi"><small>Diferença</small><b class="${dif < 0 ? 'v-neg' : 'v-app'}">${dif > 0 ? '+' : ''}${number.format(dif)}</b><em>inventário − PStock</em></div>
-      <div class="kpi"><small>CRs com cadastro</small><b>${withApp} <span class="of">/ ${crs.length}</span></b><em>CRs com PStock ou inventário</em></div>`;
+    $('kpiCards').innerHTML = `<div class="kpi kpi-gauge"><div class="gauge t-${tone(pct)}" style="--deg:${Math.min(100, pct || 0) * 3.6}deg"><span>${pctTxt(pct)}</span></div><div><small>Cobertura geral</small><b class="t-${tone(pct)}">${pctTxt(pct)}</b><em>cadastrado ÷ PStock</em></div></div>
+      <div class="kpi"><small>Unidades PStock</small><b class="v-pex">${number.format(tot.pex)}</b><em>unidades em posse</em></div>
+      <div class="kpi"><small>Unidades cadastradas (app)</small><b class="v-app">${number.format(tot.app)}</b><em>${number.format(tot.n)} cadastros no app</em></div>
+      <div class="kpi"><small>Diferença</small><b class="${dif < 0 ? 'v-neg' : 'v-app'}">${dif > 0 ? '+' : ''}${number.format(dif)}</b><em>cadastrado − PStock</em></div>
+      <div class="kpi"><small>Obras com cadastro</small><b>${withApp} <span class="of">/ ${sc.obras.length}</span></b><em>${crs.filter(r => r.pex).length} com PStock · obras do app</em></div>`;
     const ufs = new Map();
     crs.forEach(r => { const u = ufs.get(r.uf) || ufs.set(r.uf, { label: r.uf, pex: 0, app: 0 }).get(r.uf); u.pex += r.pex; u.app += r.app; });
     // Gráficos: só itens com PStock (sem PStock não há aderência a calcular), do maior para o menor percentual.
@@ -190,7 +193,7 @@
     (window.KW_PEX?.itens || []).filter(i => crs.has(i[0]) && (!sc.g || i[3] === sc.g)).forEach(i => { row(i[3]).pex += i[8]; });
     events.filter(e => crs.has(e.cr) && (!sc.g || canon(e).grupo === sc.g)).forEach(e => { row(canon(e).grupo).app += qty(e); });
     const list = [...map.values()].filter(r => r.pex > 0).sort((a, b) => b.app / b.pex - a.app / a.pex || b.pex - a.pex || b.app - a.app);
-    if (!list.length) { el.innerHTML = '<p class="muted">Sem dados.</p>'; return; }
+    if (!list.length) { el.innerHTML = '<p class="muted">Nenhum dado para estes filtros. Limpe os filtros para ver tudo.</p>'; return; }
     // Cada grupo: PEX = 100% (referência); cadastrado = % do PEX do próprio grupo (aderência). Rótulos em quantidade.
     const max = 100, ticks = [0, 25, 50, 75, 100];
     const adh = r => r.pex ? r.app / r.pex * 100 : (r.app ? 100 : 0);
@@ -208,14 +211,14 @@
     const map = new Map(), row = g => map.get(g) || map.set(g, { g, pex: 0, app: 0 }).get(g);
     pex.itens.filter(i => crs.has(i[0])).forEach(i => { row(i[idx]).pex += i[8] });
     events.filter(e => crs.has(e.cr)).forEach(e => { row(mode === 'equip' ? canon(e).tipo : canon(e).grupo).app += qty(e) });
-    // Aderência (inventário ÷ PStock) do maior para o menor; sem PStock vai para o fim.
+    // Aderência (cadastrado ÷ PStock) do maior para o menor; sem PStock vai para o fim.
     const ader = r => r.pex ? r.app / r.pex : -1;
     const list = [...map.values()].sort((a, b) => ader(b) - ader(a) || b.pex - a.pex || b.app - a.app || a.g.localeCompare(b.g, 'pt-BR'));
     // Coluna Aderência: barra e % na cor da faixa (>=85% verde, >=50% laranja, abaixo vermelho); sem PStock não há aderência: barra vazia e rótulo neutro.
     const cell = r => {
       const d = r.app - r.pex, p = r.pex ? r.app / r.pex * 100 : null, t = tone(p);
-      const rot = p === null ? 'sem PStock' : pct2.format(p) + '%';
-      return `<td class="v-pex">${number.format(r.pex)}</td><td class="v-app">${number.format(r.app)}</td><td class="${d < 0 ? 'v-neg' : 'v-app'}">${d > 0 ? '+' : ''}${number.format(d)}</td><td><span class="cov t-${t}" title="${p !== null && p > 100 ? 'Inventário acima do PStock' : ''}"><i><b style="width:${p === null ? 0 : Math.min(100, p)}%"></b></i><em>${rot}</em></span></td>`;
+      const rot = p === null ? 'sem PStock' : pct2.format(p) + '%' + (p > 100 ? ' ▲' : '');
+      return `<td class="v-pex">${number.format(r.pex)}</td><td class="v-app">${number.format(r.app)}</td><td class="${d < 0 ? 'v-neg' : 'v-app'}">${d > 0 ? '+' : ''}${number.format(d)}</td><td><span class="cov t-${t}" title="${p !== null && p > 100 ? 'Cadastrado acima do PStock: confira cadastros duplicados ou itens fora do PStock' : ''}"><i><b style="width:${p === null ? 0 : Math.min(100, p)}%"></b></i><em>${rot}</em></span></td>`;
     };
     $('pexRows').innerHTML = list.map(r => `<tr class="pex-row${r.pex ? '' : ' sem-pex'}" data-pk="${escape(r.g)}" title="Ver itens do PStock"><td title="${escape(r.g)}">${escape(r.g)}</td>${cell(r)}</tr>`).join('') || '<tr><td colspan="5" class="muted">Sem dados.</td></tr>';
     const t = list.reduce((s, r) => ({ pex: s.pex + r.pex, app: s.app + r.app }), { pex: 0, app: 0 });
@@ -293,21 +296,20 @@
     $('mCaption').textContent = ($('mBy').value ? 'Agrupado · clique no grupo para recolher' : 'Foto, item, TAG e quantidade') + (AppSource.mode === 'graph' ? '' : ' · fotos: use "Pasta de fotos"');
     rows(); pexTable(); kpis();
     if (visible) drawMap(crPoints(current));
-    window.KW_EQUIP?.render();
+    window.KW_HIST?.render();
   };
   function setView(view) {
     visible = view === 'map';
-    const equip = view === 'equip', outra = visible || equip;
-    $('viewMap').hidden = !visible; $('viewEquip').hidden = !equip; $('main').classList.toggle('view-map', outra);
+    const hist = view === 'hist', outra = visible || hist;
+    $('viewMap').hidden = !visible; $('viewHist').hidden = !hist; $('main').classList.toggle('view-map', outra);
     document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === view)));
-    $('pageTitle').textContent = equip ? 'Mapa de equipamentos' : visible ? 'Mapa e inventário de recursos' : 'Inventário';
-    $('summary').hidden = outra; document.querySelector('.report-layout').hidden = outra;
-    try { location.hash = visible ? 'mapa' : equip ? 'equipamentos' : ''; } catch (e) {}
+    $('pageTitle').textContent = hist ? 'Posse de recursos' : visible ? 'Mapa e inventário de recursos' : 'Inventário';
+    $('summary').hidden = outra; document.querySelector('.inv-shell').hidden = outra;
+    try { location.hash = visible ? 'mapa' : hist ? 'histograma' : ''; } catch (e) {}
     if (visible) renderMapa();
-    if (window.KW_EQUIP) KW_EQUIP.show(equip);
+    window.KW_HIST?.show(hist);
   }
-  // Auxiliares para a aba "Mapa de equipamentos" (mapa_equipamentos.js).
-  window.KW_MAPA = { canon, qty, UF, porNome, abrirItem(ev) { nav.list = [String(ev.order)]; nav.pos = 0; showItem(ev); } };
+  window.KW_MAPA = { canon, qty, UF, porNome, abrirItem(ev, lista) { const l = lista && lista.length ? lista : [ev]; nav.list = l.map(x => String(x.order)); nav.pos = Math.max(0, l.indexOf(ev)); showItem(ev); } };
   document.querySelector('.tabs').onclick = e => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); };
   ['mSearch', 'mGroup', 'mCoord', 'mCr', 'mBy', 'pexBy'].forEach(id => $(id).oninput = () => { shown = 0; renderMapa(); });
   $('mClear').onclick = () => { $('mSearch').value = ''; $('mGroup').value = ''; $('mCoord').value = ''; $('mCr').value = ''; $('mBy').value = ''; shown = 0; renderMapa(); };
@@ -388,5 +390,5 @@
   $('photoClose').onclick = () => $('photoDialog').close();
   $('pexClose').onclick = () => $('pexDialog').close();
   $('pexRows').onclick = e => { const r = e.target.closest('[data-pk]'); if (r && window.KW_PEX) pexItems(r.dataset.pk); };
-  if (location.hash === '#mapa') setView('map'); else if (location.hash === '#equipamentos') setView('equip');
+  if (location.hash === '#mapa') setView('map'); else if (location.hash === '#histograma') setView('hist');
 })();

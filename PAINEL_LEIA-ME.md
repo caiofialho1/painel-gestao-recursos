@@ -58,6 +58,8 @@ Pareamento (por CR): 1) mesma TAG, patrimônio ou série; 2) o restante pelo equ
 O botão **PDF por coordenador** abre a impressão do navegador (escolha "Salvar como PDF") com uma seção por coordenador, cada uma em página nova (A4 paisagem), conforme os filtros.
 
 ## Referência PEX (PStock): o que fica de fora
+Fonte: a planilha mais recente `pstock/PSTOCK_BD_por_CR_Coordenador_*.xlsx` (aba PSTOCK). Linhas repetidas não são descartadas: as quantidades são somadas, e `PEX_classificado.xlsx` mostra quantas linhas foram somadas e quantas eram idênticas. O coordenador vem sempre da aba Obras do app (pelo CR); CRs fora do app são ignorados. Também saem os itens de baixa durabilidade (`RE_BAIXA_DURAB`).
+
 `python pstock/gerar_pex.py` gera `painel/pex_pstock.js` sem recursos de TI e sem itens de alta rotatividade/desgaste:
 - grupo **Comunicação e TI** inteiro e **Materiais e acessórios**;
 - tipos **Broca / bit** e **Lima / escova / raspador**;
@@ -74,4 +76,57 @@ O nome do equipamento do PStock é levado ao tipo do catálogo do app (aba Tipos
 - Para novo equipamento: acrescente a regra em `REGRAS` e rode `python pstock/gerar_pex.py`.
 
 ### Itens que ficam no PEX apesar das exclusões
-`pstock/itens_manter_pex.lst` (descrição exata) tem prioridade sobre todas as exclusões: ferramentas e equipamentos elétricos, pneumáticos e hidráulicos que haviam sido removidos (chaves de impacto elétricas/a bateria, martelos demoledores, talhas elétrica/pneumática, ar-condicionado, compressor, bomba, máquinas de solda, locações de esmerilhadeira etc.). `pstock/PEX_removidos.xlsx` lista tudo o que foi removido, com o motivo.
+`pstock/listas/itens_manter_pex.lst` (descrição exata) tem prioridade sobre todas as exclusões: ferramentas e equipamentos elétricos, pneumáticos e hidráulicos que haviam sido removidos (chaves de impacto elétricas/a bateria, martelos demoledores, talhas elétrica/pneumática, ar-condicionado, compressor, bomba, máquinas de solda, locações de esmerilhadeira etc.). `pstock/PEX_removidos.xlsx` lista tudo o que foi removido, com o motivo.
+
+## Aba "Posse de recursos"
+
+`posse_recursos.js` mostra onde estão os recursos, com quem e quanto: estados (mapa e rosca), PStock × apropriado por coordenador, matriz obra × grupo (colunas com ícones), condição da posse, equipamentos e itens (com CSV).
+
+- **Padrão de filtros:** em todas as abas os filtros ficam no painel lateral esquerdo (classe `.filters`); a barra de conexão ocupa uma linha. Na posse, a busca vale para a página toda.
+- **Uma tela:** filtros na lateral esquerda e painéis ajustados à altura da janela (rolagem interna); matriz, equipamentos e itens em abas. Abaixo de 1100 px de largura a página volta a empilhar.
+- **Bases (nunca somadas):** PStock em posse (saldo + cautelas, com valor estimado) ou cadastros do app.
+- **Visão:** "Uma base por vez" (PStock ou Inventário, com o filtro Base) ou "PStock × Inventário", que compara as duas bases no mesmo relatório: barras e linhas das duas bases no histograma, dois mapas, barras pareadas por coordenador e matriz com diferença (app − PStock) por grupo e tipo.
+- **Análise:** "Físico (peças)", "Financeiro (CEAA)" ou "Físico × Financeiro". Muda o histograma (só barras de peças, só barras de CEAA, ou barras + linha), o mapa, o gráfico por coordenador (no cruzado, unidades e CEAA lado a lado) e a matriz (físico sem CEAA; financeiro com CEAA, % e CEAA médio por peça).
+- **Inventário só com o que o PStock considera:** cadastros do app cujo tipo de equipamento não existe no PStock são removidos da aba (o rodapé informa quantos). O cadastro no app não muda.
+- **Recortes:** Equipamentos e ferramentas, Material de andaime ou Tudo. O andaime é separado porque domina as unidades e quase não tem preço.
+- **Valor:** vem de `VALOR_ESTIMADO` da planilha do PStock (preço do PStock ou estimativa web). É estimativa, não valor contábil. Origens: preço do PStock, pesquisa web, web com confiança baixa e estimativa por analogia (código 4 em `KW_PEX.itens`, coluna 12). Os CRs fora do app aparecem apenas em "Sobre estes dados".
+- Colunas extras de `KW_PEX.itens` (10: em cautela; 11: valor; 12: origem do valor) e `KW_PEX.foraApp`, geradas por `pstock/gerar_pex.py`.
+- **Custo dos cadastros do app:** `KW_PEX.precos` leva o `VALOR_UNIT` do PStock (todas as linhas com preço). O painel casa cada cadastro por (1) mesma descrição, (2) no andaime, mesmo equipamento e medida, (3) mediana ponderada do equipamento. Tipos genéricos e sem correspondência ficam sem preço. Só leitura: nada é gravado no app.
+- **PStock × apropriado:** por coordenador, duas séries de colunas: PStock em posse e cadastros do app (mesmos preços). Mostra sempre as duas bases e respeita os filtros, o recorte e a medida (valor ou unidades). O percentual é apropriado ÷ PStock. Substituiu o gráfico de blocos por obra.
+- **Escala visual da aba:** letras 11/12/14/22 px (apoio, texto, título, número), controles 28 px, cabeçalhos e linhas de tabela 32 px, margem interna 12 px e 8 px entre quadros. Texto à esquerda, números à direita, cabeçalho alinhado à coluna. Variáveis no início do bloco da aba em `mapa_recursos.css`.
+- **Retirados em 01/12/2026 por repetirem informação:** manchete em texto (segue só para leitor de tela), quadro "Com quem está" (gerente e nº de obras passaram para a dica do gráfico por coordenador) e as composições por situação (já é um dos números do topo) e por GPS (está na aba Mapa).
+- **Tecnologia da aba (02/12/2026):** subprojeto `painel-ui/` (Vite 8, React 18.3.1, Tailwind 4, shadcn/ui, Apache ECharts 5.5.1). O código-fonte fica em `painel-ui/src` (`dados.js`, `graficos.jsx`, `App.jsx`, `components/ui/`); o build grava `painel/posse/posse.js` e `posse.css`, que são versionados e publicados como o resto do painel. **Depois de mudar `painel-ui/src`, rode `npm run build` em `painel-ui/` e inclua `painel/posse/` no commit.** Tailwind sem o reset global e com tokens `--ui-*` ligados ao design system KW. Não precisa de internet para a aba. As demais abas seguem em JavaScript puro.
+- **Equipamentos retirados do PEX a pedido:** nomes canônicos em `pstock/listas/tipos_fora_pex.lst`; bags e pranchas de madeira pela regra `RE_PRANCHA_BAG`. O preço unitário deles continua disponível para custear cadastros do app.
+- **Itens retirados a pedido pela descrição:** `pstock/listas/itens_pedido_fora_pex.lst` (descrição exata, uma por linha; vale mesmo para itens da lista de manter).
+
+## Definições comuns a todas as abas (02/12/2026)
+- **Unidade:** peça. Cadastro do app sem quantidade conta 1. O comprimento dos tubos de andaime (mil m) aparece só como informação adicional no mapa de equipamentos e nunca entra nos totais.
+- **Obras:** universo único = CRs cadastrados no app (aba Obras de `BD_Inventario_KW.xlsx`). "Com recursos" = tem itens na base escolhida (PStock ou app).
+- **Totais de referência:** Unidades PStock (inventário filtrado) e unidades cadastradas no app são os mesmos números na aba Mapa e inventário, na Posse e no mapa de equipamentos (este só conta o que tem posição possível no mapa).
+
+## Glossário de textos (02/12/2026)
+Coordenador (responsável pela obra) e Gerente (superior); Obra (CR só em dica e exportações); Unidades (peças) e Cadastros (linhas do app); Cobertura do cadastro = cadastrado ÷ PStock; "No app" = base de cadastros. Mensagens de erro dizem o que falhou e o que fazer; o detalhe técnico fica na dica (`title`) da linha de conexão. As planilhas exportadas mantêm os nomes de coluna anteriores (ex.: "Aderência").
+
+## Posse de recursos: base "Ambos" e exportação (02/12/2026)
+- **Base:** PStock, No app ou **Ambos**. Em "Ambos" o topo mostra PStock, No app, cobertura (▲ se acima de 100%), diferença, obras e coordenadores; os gráficos por estado e por coordenador viram PStock × cadastrado; as abas e a condição da posse mostram uma base por vez (botão "Detalhar"). Com uma base só, somem cobertura, diferença e as séries da outra base.
+- **Exportar banco completo:** botão na lateral. Gera `banco_completo_AAAA-MM-DD.xlsx` com TODOS os cadastros do app (com campos do cadastro e preço aplicado), todo o PStock do painel, as obras e o PStock fora do app, sem filtros, recorte ou base da tela. Fotos não entram. Carrega o ExcelJS 4.4.0 (cdnjs) só ao exportar, então precisa de internet. Código em `painel-ui/src/exportar.js`.
+
+## Aba "Mapa de equipamentos" (excluída em 02/12/2026)
+O painel tem agora 3 abas: Inventário, Mapa e inventário de recursos e Posse de recursos. Código, HTML e CSS da aba antiga estão em `obsoletos/painel/`. `painel/icones_grupos.js` guarda os ícones e cores dos grupos de equipamento (usados na matriz da Posse). O link `#equipamentos` deixou de existir.
+
+## Posse de recursos sem gráficos (02/12/2026)
+Todos os gráficos foram retirados a pedido, para serem refeitos do zero. Ficam filtros (Base PStock/No app/Ambos, Recorte, Medir por), faixa de números, matriz Obra × grupo, lista de Itens (com CSV) e Exportar banco completo. O módulo antigo está em `obsoletos/painel-ui/src/graficos.jsx`; `echarts` continua em `painel-ui/package.json` para a nova versão. Sem gráficos, o build caiu de 1,4 MB para 330 KB.
+
+A matriz Obra × grupo também foi retirada (02/12/2026; código em `obsoletos/painel-ui/src/Matriz.jsx`). A Posse mostra agora filtros, faixa de números e a lista de Itens.
+
+## Posse de recursos em branco (02/12/2026)
+A aba Posse foi esvaziada a pedido. A versão anterior está em `obsoletos/painel-ui/src/App_posse_anterior.jsx`; `dados.js`, `exportar.js` e os componentes shadcn continuam em `painel-ui/src` para a nova versão. As outras abas seguem normais.
+
+## Posse de recursos: etapa 1, histograma por grupo (02/12/2026)
+Barras = unidades (eixo esquerdo), linha = custo estimado em R$ mil (eixo direito). Escolhas: cada eixo com a cor da sua série e título com unidade; grade horizontal única (5 divisões nos dois eixos, em passos redondos); valores exatos sob o nome de cada grupo (verde = unidades, âmbar = custo), para nada se sobrepor; título com a leitura ("X lidera em unidades e em custo"); tabela com os mesmos dados em "Ver os dados em tabela". Controles: Base (PStock ou No app) e Recorte (equipamentos, andaime, tudo; o andaime sozinho ofusca os demais grupos). Código: `painel-ui/src/histograma.jsx` (ECharts modular, só barras/linhas/SVG) e `App.jsx`.
+
+## painel-ui em TypeScript (02/12/2026)
+O subprojeto `painel-ui/` usa TypeScript (`src/*.ts`, `*.tsx`). `npm run typecheck` confere os tipos e `npm run build` confere e gera `painel/posse/`. Textos do gráfico revisados: o título diz a leitura ("concentra X% das unidades"), os eixos são "Unidades" e "Custo (R$ mil)", e o tooltip usa singular/plural.
+
+## Padrão dos gráficos (vale para todo gráfico novo)
+Partir de `painel-ui/src/histograma.tsx` e `barras_uf.tsx`. Checklist: título com a leitura; rótulos de dados nas marcas; eixo X só com nomes; grade em linhas contínuas finas (horizontal --neutral-200, vertical --neutral-100, eixo base --neutral-400); eixos com a cor da série e unidade no título; legenda com forma e unidade; nunca só cor; tooltip com singular/plural; mensagens de vazio que dizem o que fazer; tabela alternativa em `<details>`; `role="img"` com `aria-label`; respeitar `prefers-reduced-motion`; nota de rodapé com fonte e limites; testar no navegador sem rótulos sobrepostos.
