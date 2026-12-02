@@ -130,3 +130,6 @@ O subprojeto `painel-ui/` usa TypeScript (`src/*.ts`, `*.tsx`). `npm run typeche
 
 ## Padrão dos gráficos (vale para todo gráfico novo)
 Partir de `painel-ui/src/histograma.tsx` e `barras_uf.tsx`. Checklist: título com a leitura; rótulos de dados nas marcas; eixo X só com nomes; grade em linhas contínuas finas (horizontal --neutral-200, vertical --neutral-100, eixo base --neutral-400); eixos com a cor da série e unidade no título; legenda com forma e unidade; nunca só cor; tooltip com singular/plural; mensagens de vazio que dizem o que fazer; tabela alternativa em `<details>`; `role="img"` com `aria-label`; respeitar `prefers-reduced-motion`; nota de rodapé com fonte e limites; testar no navegador sem rótulos sobrepostos.
+
+## Relatório por link (02/12/2026)
+O Diagnóstico por coordenador abre direto por link: `painel_atualizacoes.html#diagnostico` (todos) ou `#diagnostico=Nome%20do%20coordenador`. O botão "Copiar link do relatório" fica nos filtros. Os dados continuam atrás do login. A exportação em HTML estático foi removida (código em `obsoletos/painel-ui/src/`).

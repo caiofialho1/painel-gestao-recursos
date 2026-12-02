@@ -305,7 +305,7 @@
     document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === view)));
     $('pageTitle').textContent = hist ? 'Inventário de Recursos (Equipamentos)' : visible ? 'Mapa e inventário de recursos' : 'Inventário';
     $('summary').hidden = outra; document.querySelector('.inv-shell').hidden = outra;
-    try { location.hash = visible ? 'mapa' : hist ? 'histograma' : ''; } catch (e) {}
+    try { if (!(hist && location.hash.startsWith('#diagnostico'))) location.hash = visible ? 'mapa' : hist ? 'histograma' : ''; } catch (e) {}
     if (visible) renderMapa();
     window.KW_HIST?.show(hist);
   }
@@ -390,5 +390,5 @@
   $('photoClose').onclick = () => $('photoDialog').close();
   $('pexClose').onclick = () => $('pexDialog').close();
   $('pexRows').onclick = e => { const r = e.target.closest('[data-pk]'); if (r && window.KW_PEX) pexItems(r.dataset.pk); };
-  if (location.hash === '#mapa') setView('map'); else if (location.hash === '#histograma') setView('hist');
+  if (location.hash === '#mapa') setView('map'); else if (location.hash === '#histograma' || location.hash.startsWith('#diagnostico')) setView('hist');
 })();
